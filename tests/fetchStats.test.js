@@ -13,6 +13,7 @@ const data_stats = {
       repositoriesContributedTo: { totalCount: 61 },
       contributionsCollection: {
         totalCommitContributions: 100,
+        restrictedContributionsCount: 1591,
         totalPullRequestReviewContributions: 50,
       },
       pullRequests: { totalCount: 300 },
@@ -175,6 +176,24 @@ describe("Test fetchStats", () => {
     await expect(fetchStats("anuraghazra")).rejects.toThrow(
       "Could not resolve to a User with the login of 'noname'.",
     );
+  });
+
+  it("should add private contributions to total commits when count_private is true", async () => {
+    const stats = await fetchStats(
+      "anuraghazra",
+      false,
+      [],
+      false,
+      false,
+      false,
+      true,
+    );
+    expect(stats.totalCommits).toBe(100 + 1591);
+  });
+
+  it("should not add private contributions when count_private is false", async () => {
+    const stats = await fetchStats("anuraghazra");
+    expect(stats.totalCommits).toBe(100);
   });
 
   it("should fetch total commits", async () => {

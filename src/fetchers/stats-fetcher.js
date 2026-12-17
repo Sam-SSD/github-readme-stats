@@ -46,6 +46,7 @@ const GRAPHQL_STATS_QUERY = `
       login
       contributionsCollection {
         totalCommitContributions,
+        restrictedContributionsCount,
         totalPullRequestReviewContributions
       }
       repositoriesContributedTo(first: 1, contributionTypes: [COMMIT, ISSUE, PULL_REQUEST, REPOSITORY]) {
@@ -217,6 +218,7 @@ const totalCommitsFetcher = async (username) => {
  * @param {boolean} include_merged_pull_requests Include merged pull requests.
  * @param {boolean} include_discussions Include discussions.
  * @param {boolean} include_discussions_answers Include discussions answers.
+ * @param {boolean} count_private Add private contributions to total commits (ignored with include_all_commits).
  * @returns {Promise<StatsData>} Stats data.
  */
 const fetchStats = async (
@@ -226,6 +228,7 @@ const fetchStats = async (
   include_merged_pull_requests = false,
   include_discussions = false,
   include_discussions_answers = false,
+  count_private = false,
 ) => {
   if (!username) {
     throw new MissingParamError(["username"]);
@@ -283,6 +286,10 @@ const fetchStats = async (
     stats.totalCommits = await totalCommitsFetcher(username);
   } else {
     stats.totalCommits = user.contributionsCollection.totalCommitContributions;
+    if (count_private) {
+      stats.totalCommits +=
+        user.contributionsCollection.restrictedContributionsCount || 0;
+    }
   }
 
   stats.totalPRs = user.pullRequests.totalCount;
